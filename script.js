@@ -856,6 +856,42 @@ function bindLoginForm() {
 
     submitBtn.disabled = true;
     submitBtn.textContent = 'Sending...';
+
+    if (isRegisterMode) {
+      const emailDomain = email.split('@')[1]?.toLowerCase().trim();
+      if (!emailDomain || !email.includes('@')) {
+        if (loginMessage) {
+          loginMessage.textContent = 'Please enter a valid email address.';
+          loginMessage.style.color = '#ff4b4b';
+        }
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send Registration Link';
+        return;
+      }
+
+      // Pre-flight check: query approved airline domains
+      try {
+        const { data: domainRecord, error: domainError } = await supabaseClient
+          .from('airline_domains')
+          .select('airline_name, domain, is_active')
+          .eq('domain', emailDomain)
+          .maybeSingle();
+
+        if (domainError || !domainRecord || !domainRecord.is_active) {
+          if (loginMessage) {
+            loginMessage.textContent =
+              `Registration requires an approved airline work email. "@${emailDomain}" is not recognized as an active airline domain.`;
+            loginMessage.style.color = '#ff4b4b';
+          }
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Send Registration Link';
+          return;
+        }
+      } catch (err) {
+        console.warn('Airline domain check error:', err);
+      }
+    }
+
     if (loginMessage) {
       loginMessage.textContent = isRegisterMode
         ? 'Creating your crew account...'
