@@ -1243,7 +1243,8 @@ function initNavContrailCanvas() {
 
   const resize = () => {
     const rect = navCanvas.getBoundingClientRect();
-    const ratio = window.devicePixelRatio || 1;
+    const isSmall = rect.width <= 768;
+    const ratio = isSmall ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     width = rect.width;
     height = rect.height;
     navCanvas.width = Math.round(width * ratio);
@@ -1251,7 +1252,7 @@ function initNavContrailCanvas() {
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
   };
 
-  const drawLink = (from, to, time) => {
+  const drawLink = (from, to, time, useShadow) => {
     const start = hubs[from];
     const end = hubs[to];
     const startX = start.x * width;
@@ -1277,16 +1278,27 @@ function initNavContrailCanvas() {
     context.beginPath();
     context.arc(pulseX, pulseY, 2.4, 0, Math.PI * 2);
     context.fillStyle = 'rgba(0,255,255,0.9)';
-    context.shadowBlur = 14;
-    context.shadowColor = 'rgba(0,255,255,0.8)';
+    if (useShadow) {
+      context.shadowBlur = 14;
+      context.shadowColor = 'rgba(0,255,255,0.8)';
+    }
     context.fill();
-    context.shadowBlur = 0;
+    if (useShadow) {
+      context.shadowBlur = 0;
+    }
   };
 
+  let lastFrameTime = 0;
   const draw = (time) => {
+    rafId = requestAnimationFrame(draw);
+    if (document.hidden) return;
+    const isSmall = width <= 768;
+    if (isSmall && time - lastFrameTime < 33) return;
+    lastFrameTime = time;
+
     context.clearRect(0, 0, width, height);
 
-    links.forEach(([from, to]) => drawLink(from, to, time));
+    links.forEach(([from, to]) => drawLink(from, to, time, !isSmall));
 
     hubs.forEach((hub) => {
       const x = hub.x * width;
@@ -1303,8 +1315,6 @@ function initNavContrailCanvas() {
       context.fillStyle = 'rgba(255,255,255,0.88)';
       context.fill();
     });
-
-    rafId = requestAnimationFrame(draw);
   };
 
   resize();
@@ -1394,7 +1404,10 @@ function initHeroFlightMap() {
 
   const resize = () => {
     const rect = hero.getBoundingClientRect();
-    const ratio = window.devicePixelRatio || 1;
+    const isSmall = rect.width <= 768;
+    const ratio = isSmall
+      ? Math.min(window.devicePixelRatio || 1, 1.5)
+      : Math.min(window.devicePixelRatio || 1, 2);
     width = rect.width;
     height = rect.height;
     flightCanvas.width = Math.round(width * ratio);
@@ -1450,16 +1463,37 @@ function initHeroFlightMap() {
       context.beginPath();
       context.arc(x, y, size, 0, Math.PI * 2);
       context.fillStyle = palette.traveler.replace(/0\.98\)/, `${alpha})`);
-      context.shadowBlur = index === 0 ? 20 : Math.max(6, 12 - index * 2);
-      context.shadowColor = palette.travelerShadow;
+      if (!isMobile) {
+        context.shadowBlur = index === 0 ? 20 : Math.max(6, 12 - index * 2);
+        context.shadowColor = palette.travelerShadow;
+      }
       context.fill();
-      context.shadowBlur = 0;
+      if (!isMobile) {
+        context.shadowBlur = 0;
+      }
     });
   };
 
+  let isHeroVisible = true;
+  let lastHeroFrameTime = 0;
+  if (typeof IntersectionObserver !== 'undefined') {
+    const heroObserver = new IntersectionObserver(
+      (entries) => {
+        isHeroVisible = entries[0]?.isIntersecting ?? true;
+      },
+      { threshold: 0.05 }
+    );
+    heroObserver.observe(hero);
+  }
+
   const draw = (time) => {
-    context.clearRect(0, 0, width, height);
+    rafId = requestAnimationFrame(draw);
+    if (document.hidden || !isHeroVisible) return;
     const isMobile = width <= 768;
+    if (isMobile && time - lastHeroFrameTime < 33) return;
+    lastHeroFrameTime = time;
+
+    context.clearRect(0, 0, width, height);
     const showLabels = width >= 900 || isMobile;
     const labelSize = isMobile ? 8 : width >= 1180 ? 11 : 10;
 
@@ -1493,10 +1527,14 @@ function initHeroFlightMap() {
       context.beginPath();
       context.arc(x, y, coreRadius, 0, Math.PI * 2);
       context.fillStyle = palette.core;
-      context.shadowBlur = 16 * Math.max(0.7, hubScale);
-      context.shadowColor = palette.coreShadow;
+      if (!isMobile) {
+        context.shadowBlur = 16 * Math.max(0.7, hubScale);
+        context.shadowColor = palette.coreShadow;
+      }
       context.fill();
-      context.shadowBlur = 0;
+      if (!isMobile) {
+        context.shadowBlur = 0;
+      }
 
       if (showLabels && hub.showLabel !== false) {
         const hubLabelSize = Math.max(
@@ -1512,8 +1550,6 @@ function initHeroFlightMap() {
         context.textBaseline = 'alphabetic';
       }
     });
-
-    rafId = requestAnimationFrame(draw);
   };
 
   resize();
@@ -1523,6 +1559,13 @@ function initHeroFlightMap() {
 }
 
 function initHeroTextAnimation() {
+  const isTouchOrSmall =
+    window.innerWidth <= 768 ||
+    Boolean(window.matchMedia && window.matchMedia('(pointer: coarse), (hover: none)').matches);
+  if (isTouchOrSmall) {
+    return;
+  }
+
   const heroTitle = document.querySelector('.hero-title');
   const heroSubtitle = document.querySelector('.hero-subtitle');
   const heroBadge = document.querySelector('.hero-badge');
@@ -1618,25 +1661,31 @@ let mouseY = 0;
 let followerX = 0;
 let followerY = 0;
 
-document.addEventListener('mousemove', (event) => {
-  mouseX = event.clientX;
-  mouseY = event.clientY;
-  if (cursor) {
-    cursor.style.left = `${mouseX}px`;
-    cursor.style.top = `${mouseY}px`;
-  }
-});
+const isCoarsePointer = Boolean(
+  window.matchMedia && window.matchMedia('(pointer: coarse), (hover: none)').matches
+);
 
-function animateCursorFollower() {
-  if (cursorFollower) {
-    followerX += (mouseX - followerX) * 0.15;
-    followerY += (mouseY - followerY) * 0.15;
-    cursorFollower.style.left = `${followerX}px`;
-    cursorFollower.style.top = `${followerY}px`;
+if (!isCoarsePointer) {
+  document.addEventListener('mousemove', (event) => {
+    mouseX = event.clientX;
+    mouseY = event.clientY;
+    if (cursor) {
+      cursor.style.left = `${mouseX}px`;
+      cursor.style.top = `${mouseY}px`;
+    }
+  });
+
+  function animateCursorFollower() {
+    if (!document.hidden && cursorFollower) {
+      followerX += (mouseX - followerX) * 0.15;
+      followerY += (mouseY - followerY) * 0.15;
+      cursorFollower.style.left = `${followerX}px`;
+      cursorFollower.style.top = `${followerY}px`;
+    }
+    requestAnimationFrame(animateCursorFollower);
   }
-  requestAnimationFrame(animateCursorFollower);
+  animateCursorFollower();
 }
-animateCursorFollower();
 
 document.querySelectorAll('a, button, .feature-card, .content-card, .store-btn').forEach((element) => {
   element.addEventListener('mouseenter', () => {
@@ -1653,7 +1702,9 @@ document.querySelectorAll('a, button, .feature-card, .content-card, .store-btn')
 const canvas = document.getElementById('particlesCanvas');
 if (canvas) {
   const ctx = canvas.getContext('2d');
+  const isMobileParticles = window.innerWidth <= 768 || isCoarsePointer;
   let particles = [];
+  let lastParticleTime = 0;
 
   function resize() {
     canvas.width = window.innerWidth;
@@ -1671,7 +1722,12 @@ if (canvas) {
     };
   }
 
-  function draw() {
+  function draw(time = 0) {
+    requestAnimationFrame(draw);
+    if (document.hidden) return;
+    if (isMobileParticles && time - lastParticleTime < 42) return;
+    lastParticleTime = time;
+
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     particles.forEach((particle, index) => {
       particle.x += particle.vx;
@@ -1683,13 +1739,13 @@ if (canvas) {
       ctx.fill();
       if (particle.life <= 0) particles[index] = createParticle();
     });
-    requestAnimationFrame(draw);
   }
 
   window.addEventListener('resize', resize);
   resize();
-  for (let index = 0; index < 60; index += 1) particles.push(createParticle());
-  draw();
+  const particleCount = isMobileParticles ? 16 : 60;
+  for (let index = 0; index < particleCount; index += 1) particles.push(createParticle());
+  draw(0);
 }
 
 const revealObserver = new IntersectionObserver(
@@ -1721,9 +1777,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   bindSignOutButtons();
   bindLoginForm();
   bindVentPosting();
-  await syncCurrentSession();
-  await fetchVents();
-  await fetchListings();
+  await Promise.allSettled([
+    syncCurrentSession(),
+    fetchVents(),
+    fetchListings(),
+  ]);
 });
 
 window.addEventListener('pageshow', (event) => {

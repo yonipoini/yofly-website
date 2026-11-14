@@ -2357,9 +2357,33 @@ body.mobile-nav-open { overflow: hidden; }
   .footer-logo { width: 80px; height: 80px; }
 }
 
-/* Hide custom cursor on touch devices (scroll plane stays, now on left on mobile) */
+/* Hide custom cursor on touch devices & optimize heavy GPU blur/compositing on mobile */
 @media (pointer: coarse), (hover: none) {
   #cursor, #cursorFollower { display: none !important; }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .orb {
+    filter: none !important;
+    animation: none !important;
+  }
+  .download-glow {
+    filter: none !important;
+  }
+  .download-logo {
+    filter: drop-shadow(0 0 18px rgba(255, 0, 255, 0.45)) !important;
+  }
+  .nav {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+  }
+  .feature-card,
+  .content-card,
+  .testimonial-card,
+  .modal {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
 }
 
 /* ============ MODALS ============ */
