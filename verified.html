@@ -152,26 +152,42 @@
   </footer>
 
   <script>
-    function openApp(event) {
-      // Direct deep link trigger
-      window.location.href = 'yoflycrew://auth';
+    function buildAppDeepLink() {
+      const search = window.location.search || '';
+      const hash = window.location.hash || '';
+      return 'yoflycrew://auth' + search + hash;
     }
 
-    // Parse Hash Parameters from Supabase redirect
+    function openApp(event) {
+      if (event) event.preventDefault();
+      window.location.href = buildAppDeepLink();
+    }
+
+    // Parse both hash and query parameters from Supabase redirect
     const hash = window.location.hash || '';
-    const params = new URLSearchParams(hash.replace('#', '?'));
-    
-    const error = params.get('error') || params.get('error_description');
-    const errorCode = params.get('error_code');
-    
+    const hashParams = new URLSearchParams(hash.replace('#', '?'));
+    const queryParams = new URLSearchParams(window.location.search || '');
+
+    const error =
+      hashParams.get('error') ||
+      hashParams.get('error_description') ||
+      queryParams.get('error') ||
+      queryParams.get('error_description');
+    const errorCode = hashParams.get('error_code') || queryParams.get('error_code');
+
+    const openBtn = document.querySelector('#successState .status-button');
+    if (openBtn) {
+      openBtn.setAttribute('href', buildAppDeepLink());
+    }
+
     if (error) {
       document.getElementById('successState').style.display = 'none';
       document.getElementById('errorState').style.display = 'block';
-      
+
       const errorDescEl = document.getElementById('errorDescription');
       if (errorCode === 'otp_expired') {
         document.getElementById('errorTitle').innerText = 'Link Expired';
-        errorDescEl.innerText = 'This verification link has already been used or has expired. Please open the YoFly app on your phone and request a new confirmation email.';
+        errorDescEl.innerText = 'This verification link has already been used or has expired. Please open the YoFly Crew app on your phone and tap "Resend Verification Email".';
       } else {
         errorDescEl.innerText = decodeURIComponent(error.replace(/\+/g, ' '));
       }
