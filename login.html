@@ -3,14 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In — YoFly Crew</title>
-  <meta name="description" content="Sign in to your YoFly Crew account and access the crew community." />
+  <title>Get the App — YoFly Crew</title>
+  <meta name="description" content="Download YoFly Crew for iOS and Android to verify your airline work email and join the crew-only network." />
   <link rel="icon" href="logo_cropped.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body style="min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #000;">
 
@@ -23,49 +22,45 @@
   <div class="orb orb-1" style="opacity: 0.1;"></div>
   <canvas class="particles-canvas" id="particlesCanvas"></canvas>
 
-  <!-- ============ LOGIN CARD ============ -->
-  <main class="reveal-up" style="width: 90%; max-width: 450px; z-index: 10;">
-    <div style="text-align: center; margin-bottom: 40px;">
+  <!-- ============ DOWNLOAD CARD ============ -->
+  <main class="reveal-up" style="width: 92%; max-width: 520px; z-index: 10; padding: 32px 0;">
+    <div style="text-align: center; margin-bottom: 32px;">
       <a href="index.html">
-        <img src="logo_cropped.png" alt="YoFly Crew" style="height: 60px; margin: 0 auto 30px;" />
+        <img src="logo_cropped.png" alt="YoFly Crew" style="height: 60px; margin: 0 auto;" />
       </a>
     </div>
 
-    <div class="content-card auth-card-shell" style="padding: 50px; border-radius: 32px; background: rgba(14, 14, 14, 0.8); border: 1px solid var(--border); box-shadow: 0 40px 80px rgba(0,0,0,0.5);">
-      <div class="section-badge" id="authBadge" style="margin-bottom: 10px;">Sign In</div>
-      <h1 style="font-size: 2em; margin-bottom: 10px;">Welcome <span class="gradient-text">Crew</span></h1>
-      <p id="authIntroCopy" style="margin-bottom: 24px; opacity: 0.6; font-size: 0.95em;">Enter your email to receive a secure Magic Link.</p>
+    <div class="content-card auth-card-shell" style="padding: 44px 36px; border-radius: 32px; background: rgba(14, 14, 14, 0.85); border: 1px solid var(--border); box-shadow: 0 40px 80px rgba(0,0,0,0.5); text-align: center;">
+      <div class="section-badge" style="margin-bottom: 12px;">iOS &amp; Android</div>
+      <h1 style="font-size: 2em; margin-bottom: 12px;">Get <span class="gradient-text">YoFly Crew</span></h1>
+      <p style="margin-bottom: 28px; opacity: 0.72; font-size: 0.96em; line-height: 1.6;">
+        YoFly Crew is a mobile-only network for verified pilots and flight attendants. Download the app below and verify with your official airline work email.
+      </p>
 
-      <div class="auth-mode-switch" role="tablist" aria-label="Authentication Mode">
-        <button type="button" class="auth-mode-btn is-active" id="signInModeBtn" data-auth-mode="signin">Existing User</button>
-        <button type="button" class="auth-mode-btn" id="registerModeBtn" data-auth-mode="register">Create Account</button>
+      <div class="store-buttons" style="flex-direction: column; gap: 14px; align-items: stretch;">
+        <a href="https://apps.apple.com/us/app/yofly-crew/id6783985686" target="_blank" rel="noopener noreferrer" class="store-btn" style="justify-content: center;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="white"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98l-.09.06c-1.19.74-1.97 1.94-1.95 3.37.03 1.73 1.01 2.93 2.22 3.63-.3.89-.65 1.81-1.02 2.62zM13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+          <div style="text-align: left;">
+            <div class="store-label">Download on the</div>
+            <div class="store-name">App Store</div>
+          </div>
+        </a>
+        <a href="https://play.google.com/store/apps/details?id=com.yoflycrew.app" target="_blank" rel="noopener noreferrer" class="store-btn" style="justify-content: center;">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="white"><path d="M3.18 23.76c.37.21.8.24 1.2.09l13.02-7.52-2.76-2.76-11.46 10.19zm-1.12-20.4C1.85 3.77 2.06 4.4 2.06 5.2v13.6c0 .8.21 1.43.52 1.84l.1.09 7.62-7.62v-.2L2.06 5.27l.0-.01zM20.16 9.95l-2.58-1.49-3.07 3.06 3.07 3.07 2.6-1.5c.74-.43.74-1.14-.02-1.63v-.01zM4.38.24L17.4 7.76l-2.76 2.76-11.46-10.19C3.58.12 4.0.02 4.38.24z"/></svg>
+          <div style="text-align: left;">
+            <div class="store-label">Get it on</div>
+            <div class="store-name">Google Play</div>
+          </div>
+        </a>
       </div>
 
-      <form id="loginForm" style="display: grid; gap: 20px;">
-        <input type="hidden" id="authMode" value="signin" />
-        <div>
-          <label for="loginEmail" id="loginEmailLabel" style="display: block; margin-bottom: 10px; font-size: 0.85em; opacity: 0.7; font-weight: 500;">Airline Work Email</label>
-          <input type="email" id="loginEmail" placeholder="pilot@delta.com or crew@wnco.com" required 
-                 style="width: 100%; padding: 18px; border-radius: 16px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); color: white; font-family: inherit; font-size: 1em;" />
-        </div>
-        
-        <button type="submit" id="authSubmitBtn" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 18px; margin-top: 10px;">
-          Send Sign-In Link
-        </button>
-      </form>
-
-      <div id="loginMessage" style="margin-top: 25px; text-align: center; font-size: 0.9em; min-height: 24px;"></div>
-
-      <div style="margin-top: 35px; padding-top: 30px; border-top: 1px solid var(--border); text-align: center;">
-        <p id="authFooterCopy" style="font-size: 0.85em; opacity: 0.7;">
-          New here? <button type="button" id="switchToRegisterBtn" class="auth-inline-link">Create your account</button>
-        </p>
-        <p style="font-size: 0.82em; opacity: 0.5; margin-top: 10px;">Not crew? <a href="about.html" class="gradient-text" style="font-weight: 600;">Learn More</a></p>
+      <div style="margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 0.85em; opacity: 0.65;">
+        Crew-verified access only · Free to download · Airline work email required
       </div>
     </div>
 
-    <div style="text-align: center; margin-top: 30px;">
-      <a href="index.html" style="font-size: 0.9em; opacity: 0.5; transition: 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.5'">
+    <div style="text-align: center; margin-top: 28px;">
+      <a href="index.html" style="font-size: 0.9em; opacity: 0.55; transition: 0.3s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.55'">
         &larr; Back to Home
       </a>
     </div>
