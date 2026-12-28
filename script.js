@@ -284,25 +284,15 @@ const setDisplay = (id, display) => {
   if (element) element.style.display = display;
 };
 
-function renderNavAuth(session) {
+function renderNavAuth() {
   document.querySelectorAll('.nav .nav-cta').forEach((navCta) => {
     if (!navCta) return;
 
-    if (session?.user) {
-      navCta.innerHTML = `
-        <a href="profile.html" class="btn btn-ghost">Dashboard</a>
-        <button class="btn btn-primary" data-signout-trigger="true" type="button">Sign Out</button>
-      `;
-    } else {
-      const getAppHref = isHomePage ? '#download' : 'index.html#download';
-      navCta.innerHTML = `
-        <a href="login.html" class="btn btn-ghost">Sign In</a>
-        <a href="${getAppHref}" class="btn btn-primary">Get the App</a>
-      `;
-    }
+    const getAppHref = isHomePage ? '#download' : 'index.html#download';
+    navCta.innerHTML = `
+      <a href="${getAppHref}" class="btn btn-primary">Get the App</a>
+    `;
   });
-
-  bindSignOutButtons();
 }
 
 function renderSignedOutProfileState() {
