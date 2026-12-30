@@ -116,16 +116,20 @@ export default async function handler(req, res) {
     return 'unknown';
   };
 
-  const normalizeRole = (r) => {
+  const normalizeRole = (r, fullName) => {
     const v = String(r || '').trim().toUpperCase();
+    const hasName = Boolean(String(fullName || '').trim());
     if (v === 'FA' || v.includes('FLIGHT ATTENDANT') || v.includes('CABIN')) return 'FA';
-    if (v === 'PILOT' || v.includes('CAPTAIN') || v.includes('FIRST OFFICER')) return 'PILOT';
-    return 'OTHER';
+    if (v === 'PILOT' || v.includes('CAPTAIN') || v.includes('FIRST OFFICER')) {
+      // Un-onboarded accounts default to PILOT in DB until the user completes onboarding
+      return hasName ? 'PILOT' : 'PENDING';
+    }
+    return 'PENDING';
   };
 
   const normalizedUsers = profiles.map((p) => {
     const platform = normalizePlatform(p);
-    const roleGroup = normalizeRole(p.role);
+    const roleGroup = normalizeRole(p.role, p.full_name);
     const createdMs = p.created_at ? Date.parse(p.created_at) : 0;
     const lastSeenMs = p.last_seen_at ? Date.parse(p.last_seen_at) : 0;
     return {
@@ -210,7 +214,7 @@ export default async function handler(req, res) {
       roles: {
         flightAttendants: signups.filter((u) => u.role_group === 'FA').length,
         pilots: signups.filter((u) => u.role_group === 'PILOT').length,
-        other: signups.filter((u) => u.role_group === 'OTHER').length,
+        pending: signups.filter((u) => u.role_group === 'PENDING').length,
       },
       storeClicks: {
         total: clicks.length,
