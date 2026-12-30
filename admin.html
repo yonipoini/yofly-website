@@ -306,6 +306,8 @@
     .badge-unknown { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.65); }
     .badge-pro { background: rgba(217,107,232,0.18); color: #e879f9; border: 1px solid rgba(217,107,232,0.38); }
     .badge-free { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.65); }
+    .badge-fa { background: rgba(244,114,182,0.16); color: #f472b6; border: 1px solid rgba(244,114,182,0.35); }
+    .badge-pilot { background: rgba(56,189,248,0.16); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.35); }
   </style>
 </head>
 <body>
@@ -364,6 +366,11 @@
           <div class="kpi-label">Android Users</div>
           <div class="kpi-value android-color" id="kpiAndroid">0</div>
           <div class="kpi-sub" id="kpiAndroidSub">0% of tracked signups</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Flight Attendants vs. Pilots</div>
+          <div class="kpi-value" style="font-size:1.75rem;margin-top:12px;" id="kpiRoles">0 FA · 0 Pilot</div>
+          <div class="kpi-sub" id="kpiRolesSub">0% FA · 0% Pilot</div>
         </div>
         <div class="card">
           <div class="kpi-label">Paid Pro (<span class="range-label">24 Hours</span>)</div>
@@ -430,6 +437,12 @@
               <option value="android">Android</option>
               <option value="unknown">Pre-tracking / Unknown</option>
             </select>
+            <select id="roleFilter">
+              <option value="all">All Roles</option>
+              <option value="FA">Flight Attendants</option>
+              <option value="PILOT">Pilots</option>
+              <option value="OTHER">Other / Unset</option>
+            </select>
             <select id="planFilter">
               <option value="all">All Plans</option>
               <option value="paid">Paid Pro (Monthly / Annual)</option>
@@ -444,6 +457,7 @@
               <tr>
                 <th>Signed Up</th>
                 <th>Crew Member</th>
+                <th>Role</th>
                 <th>Airline</th>
                 <th>Platform</th>
                 <th>Source</th>
@@ -519,6 +533,13 @@
       document.getElementById('kpiIosSub').textContent = `${iosPct}% of platform-tracked signups`;
       document.getElementById('kpiAndroid').textContent = m.signups.android;
       document.getElementById('kpiAndroidSub').textContent = `${andPct}% of platform-tracked signups`;
+      const rs = m.roles || { flightAttendants: 0, pilots: 0, other: 0 };
+      const rKnown = rs.flightAttendants + rs.pilots;
+      const faPct = rKnown ? Math.round((rs.flightAttendants / rKnown) * 100) : 0;
+      const pilotPct = rKnown ? Math.round((rs.pilots / rKnown) * 100) : 0;
+      document.getElementById('kpiRoles').innerHTML = `<span class="pink-color">${rs.flightAttendants} FA</span> · <span class="ios-color">${rs.pilots} Pilot</span>`;
+      document.getElementById('kpiRolesSub').textContent = `${faPct}% Flight Attendant · ${pilotPct}% Pilot${rs.other ? ` · ${rs.other} Other` : ''}`;
+
       const ps = m.proSummary || { paidTotal: 0, paidMonthly: 0, paidAnnual: 0, paidAllTime: 0, lifetimeAllTime: 0, freeAllTime: 0, estimatedMrr: 0 };
       document.getElementById('kpiPaidPro').textContent = ps.paidTotal;
       document.getElementById('kpiPaidProSub').textContent = `Mo: ${ps.paidMonthly} · Yr: ${ps.paidAnnual} · All-time Paid: ${ps.paidAllTime} ($${ps.estimatedMrr.toFixed(2)}/mo)`;
@@ -577,6 +598,7 @@
       };
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const pf = document.getElementById('platformFilter').value;
+      const rf = document.getElementById('roleFilter').value;
       const planF = document.getElementById('planFilter').value;
       return analyticsData.users.filter(u => {
         const ms = u.created_at ? Date.parse(u.created_at) : 0;
@@ -584,6 +606,7 @@
         const inWindow = planF === 'paid' ? Math.max(ms, proMs) >= cutoffs[activeRange] : ms >= cutoffs[activeRange];
         if (!inWindow) return false;
         if (pf !== 'all' && u.platform !== pf) return false;
+        if (rf !== 'all' && u.role_group !== rf) return false;
         if (planF === 'paid' && u.pro_plan !== 'MONTHLY' && u.pro_plan !== 'ANNUAL') return false;
         if (planF === 'LIFETIME' && u.pro_plan !== 'LIFETIME') return false;
         if (planF === 'FREE' && (u.is_pro && u.pro_plan !== 'FREE')) return false;
@@ -600,10 +623,15 @@
       document.getElementById('tableCount').textContent = rows.length;
       const tbody = document.getElementById('usersTbody');
       if (!rows.length) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:rgba(255,255,255,0.45);padding:28px;">No matching users in this timeframe.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:rgba(255,255,255,0.45);padding:28px;">No matching users in this timeframe.</td></tr>';
         return;
       }
       tbody.innerHTML = rows.map(u => {
+        const rBadge = u.role_group === 'FA'
+          ? '<span class="badge badge-fa">Flight Attendant</span>'
+          : u.role_group === 'PILOT'
+            ? '<span class="badge badge-pilot">Pilot</span>'
+            : '<span class="badge badge-unknown">Crew</span>';
         const pBadge = u.platform === 'ios'
           ? '<span class="badge badge-ios">Apple iOS</span>'
           : u.platform === 'android'
@@ -619,6 +647,7 @@
               <div style="font-weight:600;">${escapeHtml(u.full_name || 'Crew Member')}</div>
               <div style="font-size:0.78rem;color:rgba(255,255,255,0.52);">${escapeHtml(u.airline_email)}</div>
             </td>
+            <td>${rBadge}</td>
             <td>${escapeHtml(u.airline)}</td>
             <td>${pBadge}${u.app_version ? ` <span style="font-size:0.74rem;color:rgba(255,255,255,0.45);">v${escapeHtml(u.app_version)}</span>` : ''}</td>
             <td>${escapeHtml(u.signup_source)}</td>
@@ -661,10 +690,11 @@
     document.getElementById('refreshBtn').addEventListener('click', () => void unlockAndLoad(adminKey));
     document.getElementById('searchInput').addEventListener('input', renderTable);
     document.getElementById('platformFilter').addEventListener('change', renderTable);
+    document.getElementById('roleFilter').addEventListener('change', renderTable);
     document.getElementById('planFilter').addEventListener('change', renderTable);
     document.getElementById('csvBtn').addEventListener('click', () => {
       const rows = getFilteredUsers();
-      const header = ['created_at','full_name','airline_email','airline','platform','app_version','signup_source','pro_plan','last_seen_at'];
+      const header = ['created_at','full_name','airline_email','role_group','airline','platform','app_version','signup_source','pro_plan','last_seen_at'];
       const csv = [header.join(','), ...rows.map(r => header.map(k => `"${String(r[k] ?? '').replace(/"/g,'""')}"`).join(','))].join('\n');
       const blob = new Blob([csv], { type: 'text/csv' });
       const a = document.createElement('a');

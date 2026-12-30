@@ -116,8 +116,16 @@ export default async function handler(req, res) {
     return 'unknown';
   };
 
+  const normalizeRole = (r) => {
+    const v = String(r || '').trim().toUpperCase();
+    if (v === 'FA' || v.includes('FLIGHT ATTENDANT') || v.includes('CABIN')) return 'FA';
+    if (v === 'PILOT' || v.includes('CAPTAIN') || v.includes('FIRST OFFICER')) return 'PILOT';
+    return 'OTHER';
+  };
+
   const normalizedUsers = profiles.map((p) => {
     const platform = normalizePlatform(p);
+    const roleGroup = normalizeRole(p.role);
     const createdMs = p.created_at ? Date.parse(p.created_at) : 0;
     const lastSeenMs = p.last_seen_at ? Date.parse(p.last_seen_at) : 0;
     return {
@@ -125,6 +133,7 @@ export default async function handler(req, res) {
       full_name: p.full_name || '',
       airline: p.airline || 'Unlisted',
       role: p.role || 'CREW',
+      role_group: roleGroup,
       airline_email: p.airline_email || '',
       base_airport: p.base_airport || '',
       verified_crew: Boolean(p.verified_crew),
@@ -197,6 +206,11 @@ export default async function handler(req, res) {
         lifetimeAllTime: normalizedUsers.filter((u) => u.pro_plan === 'LIFETIME').length,
         freeAllTime: normalizedUsers.filter((u) => !u.is_pro || u.pro_plan === 'FREE').length,
         estimatedMrr: estMrrAll,
+      },
+      roles: {
+        flightAttendants: signups.filter((u) => u.role_group === 'FA').length,
+        pilots: signups.filter((u) => u.role_group === 'PILOT').length,
+        other: signups.filter((u) => u.role_group === 'OTHER').length,
       },
       storeClicks: {
         total: clicks.length,
