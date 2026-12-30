@@ -1757,6 +1757,41 @@ if (nav) {
   });
 }
 
+function bindStoreClickTracking() {
+  const params = new URLSearchParams(window.location.search);
+  const utmSource = params.get('utm_source') || params.get('ref') || '';
+  let refHost = '';
+  try {
+    if (document.referrer) refHost = new URL(document.referrer).hostname.replace(/^www\./, '');
+  } catch {}
+  const source = utmSource || refHost || 'direct';
+
+  document.querySelectorAll('a[href*="apps.apple.com"], a[href*="play.google.com"]').forEach((link) => {
+    if (link.dataset.trackBound === 'true') return;
+    link.dataset.trackBound = 'true';
+    link.addEventListener('click', () => {
+      const href = link.getAttribute('href') || '';
+      const platform = href.includes('apps.apple.com') ? 'ios' : 'android';
+      const payload = JSON.stringify({
+        platform,
+        source,
+        referrer: document.referrer || '',
+        page_path: window.location.pathname || '/',
+      });
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon('/api/analytics', new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch('/api/analytics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: payload,
+          keepalive: true,
+        }).catch(() => {});
+      }
+    });
+  });
+}
+
 window.addEventListener('DOMContentLoaded', async () => {
   initMobileNav();
   initScrollPlane();
@@ -1764,6 +1799,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   initHeroFlightMap();
   initHeroTextAnimation();
   initPhoneMessageSimulation();
+  bindStoreClickTracking();
   bindSignOutButtons();
   bindLoginForm();
   bindVentPosting();

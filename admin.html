@@ -3,537 +3,657 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leads & Beta Requests — YoFly Crew Admin</title>
-  <link rel="icon" href="logo_cropped.png" />
+  <title>Growth &amp; Platform Analytics — YoFly Crew Admin</title>
+  <link rel="icon" type="image/png" href="app-icon-og.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
-    *, *::before, *::after {
-      cursor: auto !important;
-    }
+    *, *::before, *::after { cursor: auto !important; }
     html, body {
-      cursor: auto !important;
-      background: #090909;
+      background: #08090f;
       color: #fff;
-      font-family: var(--font-sans);
+      font-family: 'Inter', sans-serif;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      margin: 0;
     }
-    a, button, input, select {
-      cursor: pointer !important;
-    }
-    input[type="text"], input[type="password"] {
-      cursor: text !important;
-    }
-    .admin-container {
-      max-width: 1200px;
+    a, button, select { cursor: pointer !important; }
+    input { cursor: text !important; }
+    .wrap {
+      max-width: 1240px;
       margin: 0 auto;
-      padding: 120px 24px 80px;
-      width: 100%;
-      flex: 1;
+      padding: 40px 20px 80px;
     }
-    .admin-card {
-      background: rgba(18, 18, 18, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 24px;
-      padding: 36px;
-      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.5);
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 28px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .brand h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.55rem;
+      margin: 0;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: rgba(255,255,255,0.58);
     }
     .auth-gate {
-      max-width: 440px;
-      margin: 80px auto;
+      max-width: 420px;
+      margin: 90px auto;
+      background: rgba(18, 20, 30, 0.95);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+      padding: 36px;
       text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
     }
-    .stat-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 20px;
-      margin-bottom: 36px;
-    }
-    .stat-card {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.06);
-      border-radius: 18px;
-      padding: 24px;
-    }
-    .stat-val {
-      font-size: 2.4rem;
-      font-weight: 800;
-      font-family: var(--font-display);
-      background: var(--grad-full);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      margin-top: 6px;
-    }
-    .stat-lbl {
-      font-size: 0.85rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--text-muted);
-    }
-    .leads-table {
+    .auth-gate input {
       width: 100%;
-      border-collapse: collapse;
-      margin-top: 20px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.14);
+      background: rgba(255,255,255,0.04);
+      color: #fff;
+      font-size: 1rem;
+      margin: 16px 0 12px;
+      box-sizing: border-box;
+    }
+    .btn-action {
+      background: linear-gradient(135deg, #00c2ff, #ff2e97);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 20px;
+      font-weight: 700;
       font-size: 0.92rem;
     }
-    .leads-table th {
-      text-align: left;
-      padding: 14px 18px;
-      background: rgba(255, 255, 255, 0.03);
-      color: var(--text-muted);
+    .btn-ghost-sm {
+      background: rgba(255,255,255,0.06);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 10px;
+      padding: 9px 14px;
       font-weight: 600;
-      border-bottom: 1px solid var(--border);
-      text-transform: uppercase;
-      font-size: 0.78rem;
-      letter-spacing: 0.8px;
+      font-size: 0.85rem;
     }
-    .leads-table td {
-      padding: 16px 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-      color: #eee;
-    }
-    .leads-table tr:hover td {
-      background: rgba(255, 255, 255, 0.02);
-    }
-    .badge-platform {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      background: rgba(0, 255, 255, 0.12);
-      color: #00ffff;
-      border: 1px solid rgba(0, 255, 255, 0.25);
-    }
-    .badge-crew {
-      display: inline-block;
-      padding: 4px 10px;
-      border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      background: rgba(255, 0, 255, 0.12);
-      color: #ff55ff;
-      border: 1px solid rgba(255, 0, 255, 0.25);
-    }
-    .tab-bar {
+    .btn-ghost-sm:hover { background: rgba(255,255,255,0.12); }
+    .range-bar {
       display: flex;
-      gap: 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 16px;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .range-pill {
+      padding: 9px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.04);
+      color: rgba(255,255,255,0.72);
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+    .range-pill.active {
+      background: linear-gradient(135deg, #00c2ff, #d96be8);
+      color: #06080f;
+      border-color: transparent;
+    }
+    .notice-banner {
+      background: rgba(255, 193, 7, 0.12);
+      border: 1px solid rgba(255, 193, 7, 0.35);
+      color: #ffd966;
+      padding: 14px 18px;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      margin-bottom: 20px;
+      display: none;
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 16px;
       margin-bottom: 24px;
     }
-    .tab-btn {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
+    .card {
+      background: rgba(16, 18, 28, 0.92);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 22px;
+    }
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: rgba(255,255,255,0.58);
+      font-weight: 700;
+    }
+    .kpi-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.35rem;
+      font-weight: 700;
+      margin-top: 8px;
+      line-height: 1.05;
+    }
+    .kpi-sub {
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.62);
+      margin-top: 8px;
+    }
+    .ios-color { color: #38bdf8; }
+    .android-color { color: #34d399; }
+    .pink-color { color: #f472b6; }
+    .split-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 900px) {
+      .split-grid { grid-template-columns: 1fr; }
+    }
+    .card-title {
       font-size: 0.95rem;
-      font-weight: 600;
-      padding: 8px 16px;
-      border-radius: 10px;
-      cursor: pointer;
-      transition: var(--transition);
-    }
-    .tab-btn.active {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
-    }
-    .actions-bar {
+      font-weight: 700;
+      margin: 0 0 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 24px;
+    }
+    .platform-bar-track {
+      height: 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      overflow: hidden;
+      display: flex;
+      margin: 14px 0;
+    }
+    .bar-ios { background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+    .bar-android { background: linear-gradient(90deg, #10b981, #34d399); }
+    .bar-unknown { background: rgba(255,255,255,0.22); }
+    .legend-row {
+      display: flex;
+      gap: 18px;
       flex-wrap: wrap;
-      gap: 16px;
+      font-size: 0.86rem;
+      color: rgba(255,255,255,0.8);
     }
-    .search-input {
-      padding: 12px 18px;
-      border-radius: 12px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border);
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+    .trend-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 140px;
+      padding-top: 12px;
+    }
+    .trend-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      justify-content: flex-end;
+    }
+    .trend-stack {
+      width: 100%;
+      max-width: 28px;
+      border-radius: 6px 6px 3px 3px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column-reverse;
+      background: rgba(255,255,255,0.08);
+      min-height: 4px;
+    }
+    .trend-lbl {
+      font-size: 0.68rem;
+      color: rgba(255,255,255,0.48);
+      white-space: nowrap;
+    }
+    .trend-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: rgba(255,255,255,0.8);
+    }
+    .three-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+      margin-bottom: 24px;
+    }
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      font-size: 0.88rem;
+    }
+    .list-row:last-child { border-bottom: none; }
+    .pill-count {
+      background: rgba(255,255,255,0.08);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.8rem;
+    }
+    .table-controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .table-controls input, .table-controls select {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
       color: #fff;
-      font-family: inherit;
-      width: 280px;
-      outline: none;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.86rem;
     }
-    .search-input:focus {
-      border-color: var(--accent);
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
     }
+    th {
+      text-align: left;
+      padding: 12px 14px;
+      color: rgba(255,255,255,0.55);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      text-transform: uppercase;
+      font-size: 0.74rem;
+      letter-spacing: 0.7px;
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      color: rgba(255,255,255,0.9);
+    }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+    }
+    .badge-ios { background: rgba(56,189,248,0.16); color: #38bdf8; border: 1px solid rgba(56,189,248,0.35); }
+    .badge-android { background: rgba(52,211,153,0.16); color: #34d399; border: 1px solid rgba(52,211,153,0.35); }
+    .badge-unknown { background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.65); }
+    .badge-pro { background: rgba(217,107,232,0.18); color: #e879f9; border: 1px solid rgba(217,107,232,0.38); }
+    .badge-free { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.65); }
   </style>
 </head>
 <body>
-
-  <!-- ============ NAV ============ -->
-  <nav class="nav scrolled" id="nav">
-    <div class="nav-inner">
-      <a href="index.html" class="nav-logo">
-        <img src="logo_cropped.png" alt="YoFly Crew" class="nav-logo-img" />
-      </a>
-      <div style="font-weight: 700; color: var(--accent); font-family: var(--font-display); letter-spacing: 0.5px;">
-        ⚡ ADMIN LEADS CONSOLE
-      </div>
-      <div class="nav-cta">
-        <a href="ios.html" class="btn btn-ghost">View iOS Page</a>
-        <button id="lockBtn" class="btn btn-primary" onclick="lockConsole()" style="display: none;">Lock Console</button>
-      </div>
-    </div>
-  </nav>
-
-  <main class="admin-container">
-    
+  <div class="wrap">
     <!-- AUTH GATE -->
-    <div id="authGate" class="admin-card auth-gate">
-      <div style="font-size: 2.2rem; margin-bottom: 12px;">🔐</div>
-      <h2 style="font-size: 1.6rem; margin-bottom: 8px;">Admin Authentication</h2>
-      <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 24px;">
-        Enter your admin access key to inspect incoming TestFlight beta leads and crew signups.
-      </p>
-      <form onsubmit="handleAuth(event)">
-        <input 
-          type="password" 
-          id="adminKeyInput" 
-          placeholder="Enter Admin Access Key" 
-          required 
-          style="width: 100%; padding: 16px; border-radius: 14px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: #fff; margin-bottom: 16px; outline: none; font-size: 1rem; text-align: center;"
-        />
-        <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 16px; font-weight: 600;">
-          Unlock Leads Console →
-        </button>
-      </form>
-      <div id="authError" style="margin-top: 14px; color: #ff5577; font-size: 0.88rem; display: none;"></div>
-      <div style="margin-top: 24px; font-size: 0.8rem; color: var(--text-dim);">
-        Default admin key: <code style="color: var(--accent);">yofly2026</code>
-      </div>
+    <div id="authGate" class="auth-gate">
+      <img src="app-icon-og.png" alt="YoFly Crew" style="width:64px;height:64px;border-radius:16px;margin-bottom:14px;" />
+      <h2 style="margin:0 0 6px;font-family:'Space Grotesk',sans-serif;">YoFly Crew Admin</h2>
+      <p style="margin:0;color:rgba(255,255,255,0.6);font-size:0.9rem;">Enter your admin key to view 24h / 7d / 30d user growth and Apple (iOS) vs. Android analytics.</p>
+      <input type="password" id="adminKeyInput" placeholder="Admin Key" autocomplete="current-password" />
+      <button id="loginBtn" class="btn-action" style="width:100%;">Open Analytics Dashboard</button>
+      <div id="authError" style="color:#ff5c5c;font-size:0.85rem;margin-top:12px;"></div>
     </div>
 
     <!-- MAIN DASHBOARD -->
-    <div id="mainDashboard" style="display: none;">
-      
-      <!-- STATS -->
-      <div class="stat-grid">
-        <div class="stat-card">
-          <div class="stat-lbl">TestFlight Leads</div>
-          <div class="stat-val" id="statTestflightCount">0</div>
+    <div id="dashboard" style="display:none;">
+      <div class="topbar">
+        <div class="brand">
+          <img src="app-icon-og.png" alt="YoFly Crew" />
+          <div>
+            <h1>YoFly Crew Analytics</h1>
+            <p id="lastUpdated">Live Supabase growth, platform &amp; traffic tracking</p>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-lbl">App Accounts (Supabase)</div>
-          <div class="stat-val" id="statProfilesCount">0</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-lbl">Total Contactable Crew</div>
-          <div class="stat-val" id="statTotalCount">0</div>
+        <div class="range-bar">
+          <button class="range-pill active" data-range="24h">24 Hours</button>
+          <button class="range-pill" data-range="7d">7 Days</button>
+          <button class="range-pill" data-range="30d">30 Days</button>
+          <button class="range-pill" data-range="all">All Time</button>
+          <button class="btn-ghost-sm" id="refreshBtn">Refresh</button>
+          <button class="btn-ghost-sm" id="csvBtn">Export CSV</button>
         </div>
       </div>
 
-      <div class="admin-card">
-        <div class="actions-bar">
-          <div class="tab-bar" style="border: none; margin: 0; padding: 0;">
-            <button class="tab-btn active" id="tabAllBtn" onclick="switchTab('all')">All Leads</button>
-            <button class="tab-btn" id="tabTestflightBtn" onclick="switchTab('testflight')">TestFlight Beta</button>
-            <button class="tab-btn" id="tabCrewBtn" onclick="switchTab('crew')">App Registered Crew</button>
-          </div>
+      <div id="migrationNotice" class="notice-banner">
+        Platform columns (<code>signup_platform</code>, <code>last_platform</code>, <code>last_seen_at</code>) are not yet added in Supabase. Run <code>supabase/user_platform_analytics.sql</code> in Supabase SQL Editor so Apple (iOS) vs. Android and Active Users populate live.
+      </div>
 
-          <div style="display: flex; gap: 12px; align-items: center;">
-            <input 
-              type="text" 
-              id="leadSearch" 
-              class="search-input" 
-              placeholder="Search email, airline, role..." 
-              oninput="filterLeads()"
-            />
-            <button class="btn btn-ghost" onclick="exportCSV()" title="Export all emails to CSV">
-              📥 Export CSV
-            </button>
-            <button class="btn btn-ghost" onclick="fetchLeadsData()" title="Refresh data">
-              🔄 Refresh
-            </button>
+      <div class="kpi-grid">
+        <div class="card">
+          <div class="kpi-label">New Signups (<span class="range-label">24 Hours</span>)</div>
+          <div class="kpi-value" id="kpiSignups">0</div>
+          <div class="kpi-sub" id="kpiSignupsSub">All-time total: 0</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Active Users (<span class="range-label">24 Hours</span>)</div>
+          <div class="kpi-value pink-color" id="kpiActive">0</div>
+          <div class="kpi-sub" id="kpiActiveSub">Opened app in window</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Apple (iOS) Users</div>
+          <div class="kpi-value ios-color" id="kpiIos">0</div>
+          <div class="kpi-sub" id="kpiIosSub">0% of tracked signups</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Android Users</div>
+          <div class="kpi-value android-color" id="kpiAndroid">0</div>
+          <div class="kpi-sub" id="kpiAndroidSub">0% of tracked signups</div>
+        </div>
+        <div class="card">
+          <div class="kpi-label">Website Store Clicks</div>
+          <div class="kpi-value" id="kpiClicks">0</div>
+          <div class="kpi-sub" id="kpiClicksSub">iOS: 0 · Android: 0</div>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="card">
+          <div class="card-title">
+            <span>Apple (iOS) vs. Android Breakdown</span>
+            <span style="font-size:0.78rem;color:rgba(255,255,255,0.5);" class="range-label">24 Hours</span>
+          </div>
+          <div class="platform-bar-track">
+            <div id="barIos" class="bar-ios" style="width:0%"></div>
+            <div id="barAndroid" class="bar-android" style="width:0%"></div>
+            <div id="barUnknown" class="bar-unknown" style="width:0%"></div>
+          </div>
+          <div class="legend-row" id="platformLegend"></div>
+          <div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.08);">
+            <div class="kpi-label" style="margin-bottom:8px;">Active Users by Platform (<span class="range-label">24 Hours</span>)</div>
+            <div class="legend-row" id="activePlatformLegend"></div>
           </div>
         </div>
 
-        <div style="overflow-x: auto;">
-          <table class="leads-table">
+        <div class="card">
+          <div class="card-title">
+            <span>14-Day Daily Signups</span>
+            <span style="font-size:0.76rem;color:rgba(255,255,255,0.5);">Blue = iOS · Green = Android</span>
+          </div>
+          <div class="trend-bars" id="trendBars"></div>
+        </div>
+      </div>
+
+      <div class="three-grid">
+        <div class="card">
+          <div class="card-title"><span>Traffic &amp; Signup Sources</span></div>
+          <div id="sourcesList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>Top Airlines</span></div>
+          <div id="airlinesList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>Website Store Click Referrers</span></div>
+          <div id="clickSourcesList"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-controls">
+          <div style="font-weight:700;font-size:1rem;">Crew Signups (<span id="tableCount">0</span>)</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <input type="text" id="searchInput" placeholder="Search name, email, airline..." />
+            <select id="platformFilter">
+              <option value="all">All Platforms</option>
+              <option value="ios">Apple (iOS)</option>
+              <option value="android">Android</option>
+              <option value="unknown">Pre-tracking / Unknown</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
             <thead>
               <tr>
-                <th>#</th>
-                <th>Email Address</th>
-                <th>Source / Platform</th>
-                <th>Airline / Role</th>
-                <th>Date Added</th>
-                <th>Action</th>
+                <th>Signed Up</th>
+                <th>Crew Member</th>
+                <th>Airline</th>
+                <th>Platform</th>
+                <th>Source</th>
+                <th>Plan</th>
+                <th>Last Active</th>
               </tr>
             </thead>
-            <tbody id="leadsTableBody">
-              <tr>
-                <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
-                  Loading leads...
-                </td>
-              </tr>
-            </tbody>
+            <tbody id="usersTbody"></tbody>
           </table>
         </div>
       </div>
-
     </div>
-
-  </main>
-
-  <footer class="footer">
-    <div class="footer-bottom">
-      <span>© 2026 YoFly Crew Internal Admin Console.</span>
-    </div>
-  </footer>
+  </div>
 
   <script>
-    const SUPABASE_URL = 'https://ylmctmaedrcrmhjzymfi.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlsbWN0bWFlZHJjcm1oanp5bWZpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQxOTY2MDEsImV4cCI6MjA4OTc3MjYwMX0.ZRiq7ikdr4AtxKUHmfg8DPO1mYQKw5MQ0Ww_n2Oh-MQ';
+    const RANGE_NAMES = { '24h': '24 Hours', '7d': '7 Days', '30d': '30 Days', all: 'All Time' };
+    let adminKey = new URLSearchParams(window.location.search).get('key') || sessionStorage.getItem('yofly_admin_key') || '';
+    let activeRange = '24h';
+    let analyticsData = null;
 
-    let currentTab = 'all';
-    let allLeads = [];
-    let currentFiltered = [];
+    const escapeHtml = (s) => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const fmtTime = (iso) => {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    };
 
-    // Check stored credentials or query parameter
-    window.addEventListener('DOMContentLoaded', () => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const queryKey = urlParams.get('key') || urlParams.get('admin_key');
-      const storedKey = queryKey || sessionStorage.getItem('yofly_admin_key') || localStorage.getItem('yofly_admin_key');
-      if (storedKey) {
-        verifyAndLoad(storedKey);
+    async function loadAnalytics(key) {
+      const res = await fetch('/api/analytics', { headers: { 'x-admin-key': key } });
+      if (res.status === 401) {
+        throw new Error('Invalid admin key');
       }
-    });
-
-    function handleAuth(e) {
-      e.preventDefault();
-      const key = document.getElementById('adminKeyInput').value.trim();
-      verifyAndLoad(key);
-    }
-
-    async function verifyAndLoad(key) {
-      const errorEl = document.getElementById('authError');
-      errorEl.style.display = 'none';
-
-      try {
-        const res = await fetch(`/api/leads?key=${encodeURIComponent(key)}`);
-        if (res.ok) {
-          sessionStorage.setItem('yofly_admin_key', key);
-          document.getElementById('authGate').style.display = 'none';
-          document.getElementById('mainDashboard').style.display = 'block';
-          document.getElementById('lockBtn').style.display = 'inline-flex';
-          const data = await res.json();
-          renderData(data);
-        } else {
-          // Fallback if running on local or direct password match
-          if (key === 'yofly2026') {
-            sessionStorage.setItem('yofly_admin_key', key);
-            document.getElementById('authGate').style.display = 'none';
-            document.getElementById('mainDashboard').style.display = 'block';
-            document.getElementById('lockBtn').style.display = 'inline-flex';
-            fetchDirectFromSupabase();
-          } else {
-            errorEl.style.display = 'block';
-            errorEl.textContent = 'Invalid Admin Key. Please try again.';
-          }
-        }
-      } catch (err) {
-        if (key === 'yofly2026') {
-          sessionStorage.setItem('yofly_admin_key', key);
-          document.getElementById('authGate').style.display = 'none';
-          document.getElementById('mainDashboard').style.display = 'block';
-          document.getElementById('lockBtn').style.display = 'inline-flex';
-          fetchDirectFromSupabase();
-        } else {
-          errorEl.style.display = 'block';
-          errorEl.textContent = 'Connection error: ' + err.message;
-        }
+      if (!res.ok) {
+        throw new Error('Failed to load analytics');
       }
+      return res.json();
     }
 
-    function lockConsole() {
-      sessionStorage.removeItem('yofly_admin_key');
-      localStorage.removeItem('yofly_admin_key');
-      window.location.reload();
-    }
-
-    async function fetchLeadsData() {
-      const key = sessionStorage.getItem('yofly_admin_key') || 'yofly2026';
-      try {
-        const res = await fetch(`/api/leads?key=${encodeURIComponent(key)}`);
-        if (res.ok) {
-          const data = await res.json();
-          renderData(data);
-        } else {
-          fetchDirectFromSupabase();
-        }
-      } catch (err) {
-        fetchDirectFromSupabase();
+    function renderList(elId, items, emptyText) {
+      const el = document.getElementById(elId);
+      if (!items || !items.length) {
+        el.innerHTML = `<div style="color:rgba(255,255,255,0.45);font-size:0.86rem;padding:8px 0;">${emptyText}</div>`;
+        return;
       }
+      el.innerHTML = items.map(it => `
+        <div class="list-row">
+          <span>${escapeHtml(it.label)}</span>
+          <span class="pill-count">${it.count}</span>
+        </div>
+      `).join('');
     }
 
-    async function fetchDirectFromSupabase() {
-      try {
-        // 1. Fetch Supabase profiles
-        let profiles = [];
-        try {
-          const res = await fetch(`${SUPABASE_URL}/rest/v1/profiles?select=id,full_name,airline,role,airline_email,created_at&order=created_at.desc`, {
-            headers: {
-              apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-            }
-          });
-          if (res.ok) {
-            profiles = await res.json();
-          }
-        } catch (e) {}
+    function renderDashboard() {
+      if (!analyticsData) return;
+      const m = analyticsData.metrics[activeRange];
+      const allTotal = analyticsData.metrics.all.signups.total;
+      const rangeLabel = RANGE_NAMES[activeRange];
 
-        // 2. Fetch local TestFlight leads
-        const localList = JSON.parse(localStorage.getItem('yofly_testflight_requests') || '[]');
-        const tfLeads = localList.map((email, idx) => ({
-          id: 'tf_local_' + idx,
-          email: email,
-          platform: 'ios_testflight',
-          airline: 'TestFlight Early Beta',
-          role: 'CREW',
-          created_at: new Date().toISOString()
-        }));
+      document.querySelectorAll('.range-label').forEach(el => el.textContent = rangeLabel);
+      document.getElementById('migrationNotice').style.display = analyticsData.analytics_columns_ready ? 'none' : 'block';
+      document.getElementById('lastUpdated').textContent = `Updated ${fmtTime(analyticsData.generated_at)} · Live Supabase`;
 
-        renderData({
-          testflight_leads: tfLeads,
-          app_registered_crew: profiles
-        });
-      } catch (e) {
-        console.error(e);
-      }
+      document.getElementById('kpiSignups').textContent = m.signups.total;
+      document.getElementById('kpiSignupsSub').textContent = `All-time total: ${allTotal}`;
+      document.getElementById('kpiActive').textContent = m.activeUsers.total;
+      document.getElementById('kpiActiveSub').textContent = `iOS: ${m.activeUsers.ios} · Android: ${m.activeUsers.android}`;
+
+      const knownTotal = m.signups.ios + m.signups.android;
+      const iosPct = knownTotal ? Math.round((m.signups.ios / knownTotal) * 100) : 0;
+      const andPct = knownTotal ? Math.round((m.signups.android / knownTotal) * 100) : 0;
+
+      document.getElementById('kpiIos').textContent = m.signups.ios;
+      document.getElementById('kpiIosSub').textContent = `${iosPct}% of platform-tracked signups`;
+      document.getElementById('kpiAndroid').textContent = m.signups.android;
+      document.getElementById('kpiAndroidSub').textContent = `${andPct}% of platform-tracked signups`;
+      document.getElementById('kpiClicks').textContent = m.storeClicks.total;
+      document.getElementById('kpiClicksSub').textContent = `App Store: ${m.storeClicks.ios} · Google Play: ${m.storeClicks.android}`;
+
+      const barTotal = Math.max(m.signups.total, 1);
+      document.getElementById('barIos').style.width = `${(m.signups.ios / barTotal) * 100}%`;
+      document.getElementById('barAndroid').style.width = `${(m.signups.android / barTotal) * 100}%`;
+      document.getElementById('barUnknown').style.width = `${(m.signups.unknown / barTotal) * 100}%`;
+
+      document.getElementById('platformLegend').innerHTML = `
+        <span><span class="dot" style="background:#38bdf8;"></span>Apple (iOS): <strong>${m.signups.ios}</strong></span>
+        <span><span class="dot" style="background:#34d399;"></span>Android: <strong>${m.signups.android}</strong></span>
+        <span><span class="dot" style="background:rgba(255,255,255,0.35);"></span>Legacy / Unreported: <strong>${m.signups.unknown}</strong></span>
+      `;
+      document.getElementById('activePlatformLegend').innerHTML = `
+        <span><span class="dot" style="background:#38bdf8;"></span>Apple (iOS) Active: <strong>${m.activeUsers.ios}</strong></span>
+        <span><span class="dot" style="background:#34d399;"></span>Android Active: <strong>${m.activeUsers.android}</strong></span>
+      `;
+
+      // 14-day trend bars
+      const maxDay = Math.max(...analyticsData.dailyTrend.map(d => d.total), 1);
+      document.getElementById('trendBars').innerHTML = analyticsData.dailyTrend.map(d => {
+        const hTotal = Math.max(Math.round((d.total / maxDay) * 100), d.total > 0 ? 12 : 4);
+        const hIos = d.total ? Math.round((d.ios / d.total) * hTotal) : 0;
+        const hAnd = d.total ? Math.round((d.android / d.total) * hTotal) : 0;
+        const hUnk = Math.max(hTotal - hIos - hAnd, 0);
+        return `
+          <div class="trend-col" title="${d.label}: ${d.total} total (${d.ios} iOS, ${d.android} Android)">
+            <div class="trend-num">${d.total || ''}</div>
+            <div class="trend-stack" style="height:${hTotal}px;">
+              <div style="height:${hIos}px;background:#38bdf8;"></div>
+              <div style="height:${hAnd}px;background:#34d399;"></div>
+              <div style="height:${hUnk}px;background:rgba(255,255,255,0.28);"></div>
+            </div>
+            <div class="trend-lbl">${d.label.split(' ')[1]}</div>
+          </div>
+        `;
+      }).join('');
+
+      renderList('sourcesList', m.sources, 'No signups in this window');
+      renderList('airlinesList', m.airlines, 'No signups in this window');
+      renderList('clickSourcesList', m.storeClicks.sources, 'No website store clicks yet in this window');
+      renderTable();
     }
 
-    function renderData(data) {
-      const tfLeads = (data.testflight_leads || []).map(item => ({
-        email: item.email || item.work_email,
-        source: 'iOS TestFlight Beta',
-        sourceType: 'testflight',
-        airline: item.airline || item.claimed_airline || 'iOS Beta Access',
-        role: item.role || 'Crew',
-        date: item.created_at || new Date().toISOString()
-      }));
-
-      const crewLeads = (data.app_registered_crew || []).map(item => ({
-        email: item.airline_email || item.email || '(No email)',
-        source: 'YoFly Crew App',
-        sourceType: 'crew',
-        airline: item.airline || 'Verified Airline',
-        role: item.role || 'Pilot / FA',
-        date: item.created_at || new Date().toISOString()
-      }));
-
-      // Merge and deduplicate
-      const seen = new Set();
-      allLeads = [];
-
-      [...tfLeads, ...crewLeads].forEach(lead => {
-        const clean = lead.email.toLowerCase().trim();
-        if (clean && !seen.has(clean)) {
-          seen.add(clean);
-          allLeads.push(lead);
-        }
-      });
-
-      // Update stat counters
-      document.getElementById('statTestflightCount').textContent = tfLeads.length;
-      document.getElementById('statProfilesCount').textContent = crewLeads.length;
-      document.getElementById('statTotalCount').textContent = allLeads.length;
-
-      filterLeads();
-    }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      if (tab === 'all') document.getElementById('tabAllBtn').classList.add('active');
-      if (tab === 'testflight') document.getElementById('tabTestflightBtn').classList.add('active');
-      if (tab === 'crew') document.getElementById('tabCrewBtn').classList.add('active');
-      filterLeads();
-    }
-
-    function filterLeads() {
-      const query = (document.getElementById('leadSearch').value || '').toLowerCase();
-      
-      currentFiltered = allLeads.filter(lead => {
-        if (currentTab === 'testflight' && lead.sourceType !== 'testflight') return false;
-        if (currentTab === 'crew' && lead.sourceType !== 'crew') return false;
-
-        if (query) {
-          const matchEmail = (lead.email || '').toLowerCase().includes(query);
-          const matchAirline = (lead.airline || '').toLowerCase().includes(query);
-          const matchRole = (lead.role || '').toLowerCase().includes(query);
-          return matchEmail || matchAirline || matchRole;
+    function getFilteredUsers() {
+      if (!analyticsData) return [];
+      const now = Date.now();
+      const cutoffs = {
+        '24h': now - 24 * 3600 * 1000,
+        '7d': now - 7 * 86400 * 1000,
+        '30d': now - 30 * 86400 * 1000,
+        all: 0,
+      };
+      const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+      const pf = document.getElementById('platformFilter').value;
+      return analyticsData.users.filter(u => {
+        const ms = u.created_at ? Date.parse(u.created_at) : 0;
+        if (ms < cutoffs[activeRange]) return false;
+        if (pf !== 'all' && u.platform !== pf) return false;
+        if (q) {
+          const hay = `${u.full_name} ${u.airline_email} ${u.airline} ${u.base_airport}`.toLowerCase();
+          if (!hay.includes(q)) return false;
         }
         return true;
       });
-
-      renderTable(currentFiltered);
     }
 
-    function renderTable(leads) {
-      const tbody = document.getElementById('leadsTableBody');
-      if (!leads.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="6" style="text-align: center; padding: 40px; color: var(--text-muted);">
-              No leads found matching your criteria.
-            </td>
-          </tr>
-        `;
+    function renderTable() {
+      const rows = getFilteredUsers();
+      document.getElementById('tableCount').textContent = rows.length;
+      const tbody = document.getElementById('usersTbody');
+      if (!rows.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:rgba(255,255,255,0.45);padding:28px;">No matching users in this timeframe.</td></tr>';
         return;
       }
-
-      tbody.innerHTML = leads.map((lead, idx) => {
-        const badge = lead.sourceType === 'testflight' 
-          ? `<span class="badge-platform">✈️ TestFlight Beta</span>`
-          : `<span class="badge-crew">🛡️ Crew App Member</span>`;
-
-        const dateStr = lead.date ? new Date(lead.date).toLocaleDateString('en-US', {
-          month: 'short', day: 'numeric', year: 'numeric'
-        }) : 'Recently';
-
+      tbody.innerHTML = rows.map(u => {
+        const pBadge = u.platform === 'ios'
+          ? '<span class="badge badge-ios">Apple iOS</span>'
+          : u.platform === 'android'
+            ? '<span class="badge badge-android">Android</span>'
+            : '<span class="badge badge-unknown">Pre-tracking</span>';
+        const proBadge = u.is_pro
+          ? `<span class="badge badge-pro">${escapeHtml(u.pro_plan)}</span>`
+          : '<span class="badge badge-free">FREE</span>';
         return `
           <tr>
-            <td style="color: var(--text-dim); font-size: 0.85rem;">#${idx + 1}</td>
-            <td style="font-weight: 600; color: #fff;">
-              <a href="mailto:${encodeURIComponent(lead.email)}" style="color: var(--accent); text-decoration: underline;">
-                ${lead.email}
-              </a>
-            </td>
-            <td>${badge}</td>
-            <td style="color: var(--text-muted);">${lead.airline} · ${lead.role}</td>
-            <td style="color: var(--text-dim); font-size: 0.85rem;">${dateStr}</td>
+            <td>${fmtTime(u.created_at)}</td>
             <td>
-              <a href="mailto:${encodeURIComponent(lead.email)}?subject=YoFly%20Crew%20is%20Live%20on%20the%20App%20Store&body=Hi%20Crew,%0A%0AYoFly%20Crew%20is%20now%20officially%20live%20on%20the%20Apple%20App%20Store!%20Download%20it%20here:%0Ahttps://apps.apple.com/us/app/yofly-crew/id6783985686%0A%0AWelcome%20aboard!" class="btn btn-ghost" style="padding: 6px 12px; font-size: 0.8rem;">
-                Email Invite
-              </a>
+              <div style="font-weight:600;">${escapeHtml(u.full_name || 'Crew Member')}</div>
+              <div style="font-size:0.78rem;color:rgba(255,255,255,0.52);">${escapeHtml(u.airline_email)}</div>
             </td>
+            <td>${escapeHtml(u.airline)}</td>
+            <td>${pBadge}${u.app_version ? ` <span style="font-size:0.74rem;color:rgba(255,255,255,0.45);">v${escapeHtml(u.app_version)}</span>` : ''}</td>
+            <td>${escapeHtml(u.signup_source)}</td>
+            <td>${proBadge}</td>
+            <td>${fmtTime(u.last_seen_at)}</td>
           </tr>
         `;
       }).join('');
     }
 
-    function exportCSV() {
-      if (!currentFiltered.length) {
-        alert('No leads to export.');
-        return;
+    async function unlockAndLoad(key) {
+      document.getElementById('authError').textContent = '';
+      try {
+        analyticsData = await loadAnalytics(key);
+        adminKey = key;
+        sessionStorage.setItem('yofly_admin_key', key);
+        document.getElementById('authGate').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        renderDashboard();
+      } catch (err) {
+        document.getElementById('authError').textContent = err.message || 'Unable to authenticate';
       }
-      let csvContent = 'data:text/csv;charset=utf-8,Index,Email,Source,Airline,Role,Date\n';
-      currentFiltered.forEach((lead, i) => {
-        csvContent += `${i + 1},"${lead.email}","${lead.source}","${lead.airline}","${lead.role}","${lead.date}"\n`;
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', () => {
+      const val = document.getElementById('adminKeyInput').value.trim();
+      if (val) void unlockAndLoad(val);
+    });
+    document.getElementById('adminKeyInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    });
+    document.querySelectorAll('.range-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.range-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeRange = btn.dataset.range;
+        renderDashboard();
       });
-      const encodedUri = encodeURI(csvContent);
-      const link = document.createElement('a');
-      link.setAttribute('href', encodedUri);
-      link.setAttribute('download', `yofly_crew_leads_${new Date().toISOString().slice(0, 10)}.csv`);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+    });
+    document.getElementById('refreshBtn').addEventListener('click', () => void unlockAndLoad(adminKey));
+    document.getElementById('searchInput').addEventListener('input', renderTable);
+    document.getElementById('platformFilter').addEventListener('change', renderTable);
+    document.getElementById('csvBtn').addEventListener('click', () => {
+      const rows = getFilteredUsers();
+      const header = ['created_at','full_name','airline_email','airline','platform','app_version','signup_source','pro_plan','last_seen_at'];
+      const csv = [header.join(','), ...rows.map(r => header.map(k => `"${String(r[k] ?? '').replace(/"/g,'""')}"`).join(','))].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `yofly-crew-analytics-${activeRange}.csv`;
+      a.click();
+    });
+
+    if (adminKey) {
+      void unlockAndLoad(adminKey);
     }
   </script>
 </body>
