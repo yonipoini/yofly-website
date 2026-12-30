@@ -366,6 +366,11 @@
           <div class="kpi-sub" id="kpiAndroidSub">0% of tracked signups</div>
         </div>
         <div class="card">
+          <div class="kpi-label">Paid Pro (<span class="range-label">24 Hours</span>)</div>
+          <div class="kpi-value" style="color:#e879f9;" id="kpiPaidPro">0</div>
+          <div class="kpi-sub" id="kpiPaidProSub">All-time Paid: 0 · Est. MRR: $0.00</div>
+        </div>
+        <div class="card">
           <div class="kpi-label">Website Store Clicks</div>
           <div class="kpi-value" id="kpiClicks">0</div>
           <div class="kpi-sub" id="kpiClicksSub">iOS: 0 · Android: 0</div>
@@ -424,6 +429,12 @@
               <option value="ios">Apple (iOS)</option>
               <option value="android">Android</option>
               <option value="unknown">Pre-tracking / Unknown</option>
+            </select>
+            <select id="planFilter">
+              <option value="all">All Plans</option>
+              <option value="paid">Paid Pro (Monthly / Annual)</option>
+              <option value="LIFETIME">Lifetime Pro (Founding)</option>
+              <option value="FREE">Free</option>
             </select>
           </div>
         </div>
@@ -508,6 +519,9 @@
       document.getElementById('kpiIosSub').textContent = `${iosPct}% of platform-tracked signups`;
       document.getElementById('kpiAndroid').textContent = m.signups.android;
       document.getElementById('kpiAndroidSub').textContent = `${andPct}% of platform-tracked signups`;
+      const ps = m.proSummary || { paidTotal: 0, paidMonthly: 0, paidAnnual: 0, paidAllTime: 0, lifetimeAllTime: 0, freeAllTime: 0, estimatedMrr: 0 };
+      document.getElementById('kpiPaidPro').textContent = ps.paidTotal;
+      document.getElementById('kpiPaidProSub').textContent = `Mo: ${ps.paidMonthly} · Yr: ${ps.paidAnnual} · All-time Paid: ${ps.paidAllTime} ($${ps.estimatedMrr.toFixed(2)}/mo)`;
       document.getElementById('kpiClicks').textContent = m.storeClicks.total;
       document.getElementById('kpiClicksSub').textContent = `App Store: ${m.storeClicks.ios} · Google Play: ${m.storeClicks.android}`;
 
@@ -563,10 +577,16 @@
       };
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
       const pf = document.getElementById('platformFilter').value;
+      const planF = document.getElementById('planFilter').value;
       return analyticsData.users.filter(u => {
         const ms = u.created_at ? Date.parse(u.created_at) : 0;
-        if (ms < cutoffs[activeRange]) return false;
+        const proMs = u.pro_updated_at ? Date.parse(u.pro_updated_at) : 0;
+        const inWindow = planF === 'paid' ? Math.max(ms, proMs) >= cutoffs[activeRange] : ms >= cutoffs[activeRange];
+        if (!inWindow) return false;
         if (pf !== 'all' && u.platform !== pf) return false;
+        if (planF === 'paid' && u.pro_plan !== 'MONTHLY' && u.pro_plan !== 'ANNUAL') return false;
+        if (planF === 'LIFETIME' && u.pro_plan !== 'LIFETIME') return false;
+        if (planF === 'FREE' && (u.is_pro && u.pro_plan !== 'FREE')) return false;
         if (q) {
           const hay = `${u.full_name} ${u.airline_email} ${u.airline} ${u.base_airport}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -641,6 +661,7 @@
     document.getElementById('refreshBtn').addEventListener('click', () => void unlockAndLoad(adminKey));
     document.getElementById('searchInput').addEventListener('input', renderTable);
     document.getElementById('platformFilter').addEventListener('change', renderTable);
+    document.getElementById('planFilter').addEventListener('change', renderTable);
     document.getElementById('csvBtn').addEventListener('click', () => {
       const rows = getFilteredUsers();
       const header = ['created_at','full_name','airline_email','airline','platform','app_version','signup_source','pro_plan','last_seen_at'];

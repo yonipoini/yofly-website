@@ -65,7 +65,7 @@ export default async function handler(req, res) {
   let analyticsColumnsReady = true;
   try {
     const fullSelect =
-      'id,full_name,airline,role,airline_email,base_airport,verified_crew,is_pro,pro_plan,signup_platform,last_platform,app_version,signup_source,last_seen_at,created_at';
+      'id,full_name,airline,role,airline_email,base_airport,verified_crew,is_pro,pro_plan,pro_updated_at,signup_platform,last_platform,app_version,signup_source,last_seen_at,created_at';
     let r = await fetch(
       `${SUPABASE_URL}/rest/v1/profiles?select=${fullSelect}&order=created_at.desc&limit=5000`,
       { headers: sbHeaders }
@@ -129,7 +129,8 @@ export default async function handler(req, res) {
       base_airport: p.base_airport || '',
       verified_crew: Boolean(p.verified_crew),
       is_pro: Boolean(p.is_pro),
-      pro_plan: p.pro_plan || (p.is_pro ? 'PRO' : 'FREE'),
+      pro_plan: String(p.pro_plan || (p.is_pro ? 'PRO' : 'FREE')).toUpperCase(),
+      pro_updated_at: p.pro_updated_at || null,
       platform,
       signup_platform: p.signup_platform || null,
       last_platform: p.last_platform || null,
@@ -141,6 +142,7 @@ export default async function handler(req, res) {
       last_seen_at: p.last_seen_at || null,
       _createdMs: Number.isNaN(createdMs) ? 0 : createdMs,
       _lastSeenMs: Number.isNaN(lastSeenMs) ? 0 : lastSeenMs,
+      _proUpdatedMs: p.pro_updated_at ? (Number.isNaN(Date.parse(p.pro_updated_at)) ? 0 : Date.parse(p.pro_updated_at)) : 0,
     };
   });
 
@@ -163,6 +165,18 @@ export default async function handler(req, res) {
         .sort((a, b) => b.count - a.count);
     };
 
+    const paidMonthlyAll = normalizedUsers.filter((u) => u.pro_plan === 'MONTHLY');
+    const paidAnnualAll = normalizedUsers.filter((u) => u.pro_plan === 'ANNUAL');
+    const paidInWindow = normalizedUsers.filter((u) => {
+      if (u.pro_plan !== 'MONTHLY' && u.pro_plan !== 'ANNUAL') return false;
+      const ts = u._proUpdatedMs || u._createdMs;
+      return ts >= cutoffMs;
+    });
+    const paidMonthly = paidInWindow.filter((u) => u.pro_plan === 'MONTHLY').length;
+    const paidAnnual = paidInWindow.filter((u) => u.pro_plan === 'ANNUAL').length;
+    const paidTotal = paidMonthly + paidAnnual;
+    const estMrrAll = Number((paidMonthlyAll.length * 9.99 + paidAnnualAll.length * (99 / 12)).toFixed(2));
+
     return {
       signups: {
         total: signups.length,
@@ -174,6 +188,15 @@ export default async function handler(req, res) {
         total: active.length,
         ios: active.filter((u) => u.platform === 'ios').length,
         android: active.filter((u) => u.platform === 'android').length,
+      },
+      proSummary: {
+        paidTotal,
+        paidMonthly,
+        paidAnnual,
+        paidAllTime: paidMonthlyAll.length + paidAnnualAll.length,
+        lifetimeAllTime: normalizedUsers.filter((u) => u.pro_plan === 'LIFETIME').length,
+        freeAllTime: normalizedUsers.filter((u) => !u.is_pro || u.pro_plan === 'FREE').length,
+        estimatedMrr: estMrrAll,
       },
       storeClicks: {
         total: clicks.length,
@@ -218,6 +241,6 @@ export default async function handler(req, res) {
     analytics_columns_ready: analyticsColumnsReady,
     metrics,
     dailyTrend,
-    users: normalizedUsers.map(({ _createdMs, _lastSeenMs, ...rest }) => rest),
+    users: normalizedUsers.map(({ _createdMs, _lastSeenMs, _proUpdatedMs, ...rest }) => rest),
   });
 }
