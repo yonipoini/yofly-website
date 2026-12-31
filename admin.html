@@ -449,6 +449,11 @@
               <option value="LIFETIME">Lifetime Pro (Founding)</option>
               <option value="FREE">Free</option>
             </select>
+            <select id="sortSelect">
+              <option value="created_desc">Newest Signup First</option>
+              <option value="created_asc">Oldest Signup First</option>
+              <option value="active_desc">Most Recently Active</option>
+            </select>
           </div>
         </div>
         <div class="table-wrap">
@@ -600,7 +605,8 @@
       const pf = document.getElementById('platformFilter').value;
       const rf = document.getElementById('roleFilter').value;
       const planF = document.getElementById('planFilter').value;
-      return analyticsData.users.filter(u => {
+      const sortMode = document.getElementById('sortSelect')?.value || 'created_desc';
+      const filtered = analyticsData.users.filter(u => {
         const ms = u.created_at ? Date.parse(u.created_at) : 0;
         const proMs = u.pro_updated_at ? Date.parse(u.pro_updated_at) : 0;
         const inWindow = planF === 'paid' ? Math.max(ms, proMs) >= cutoffs[activeRange] : ms >= cutoffs[activeRange];
@@ -615,6 +621,18 @@
           if (!hay.includes(q)) return false;
         }
         return true;
+      });
+
+      return filtered.sort((a, b) => {
+        const ca = a.created_at ? Date.parse(a.created_at) : 0;
+        const cb = b.created_at ? Date.parse(b.created_at) : 0;
+        if (sortMode === 'created_asc') return ca - cb;
+        if (sortMode === 'active_desc') {
+          const la = a.last_seen_at ? Date.parse(a.last_seen_at) : 0;
+          const lb = b.last_seen_at ? Date.parse(b.last_seen_at) : 0;
+          return lb - la || cb - ca;
+        }
+        return cb - ca;
       });
     }
 
@@ -694,6 +712,7 @@
     document.getElementById('platformFilter').addEventListener('change', renderTable);
     document.getElementById('roleFilter').addEventListener('change', renderTable);
     document.getElementById('planFilter').addEventListener('change', renderTable);
+    document.getElementById('sortSelect').addEventListener('change', renderTable);
     document.getElementById('csvBtn').addEventListener('click', () => {
       const rows = getFilteredUsers();
       const header = ['created_at','full_name','airline_email','role_group','airline','platform','app_version','signup_source','pro_plan','last_seen_at'];
