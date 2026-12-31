@@ -636,7 +636,9 @@
           ? '<span class="badge badge-ios">Apple iOS</span>'
           : u.platform === 'android'
             ? '<span class="badge badge-android">Android</span>'
-            : '<span class="badge badge-unknown">Pre-tracking</span>';
+            : u.verified_crew
+              ? '<span class="badge badge-unknown">Pre-tracking</span>'
+              : '<span class="badge badge-unknown">Awaiting Email</span>';
         const proBadge = u.is_pro
           ? `<span class="badge badge-pro">${escapeHtml(u.pro_plan)}</span>`
           : '<span class="badge badge-free">FREE</span>';

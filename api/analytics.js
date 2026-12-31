@@ -150,7 +150,13 @@ export default async function handler(req, res) {
       app_version: p.app_version || null,
       signup_source:
         p.signup_source ||
-        (platform === 'ios' ? 'app_store' : platform === 'android' ? 'google_play' : 'legacy'),
+        (platform === 'ios'
+          ? 'app_store'
+          : platform === 'android'
+            ? 'google_play'
+            : p.verified_crew
+              ? 'legacy'
+              : 'awaiting_email'),
       created_at: p.created_at || null,
       last_seen_at: p.last_seen_at || null,
       _createdMs: Number.isNaN(createdMs) ? 0 : createdMs,
