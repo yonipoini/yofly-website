@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Growth &amp; Platform Analytics — YoFly Crew Admin</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Flight Deck Analytics — YoFly Crew</title>
   <link rel="icon" type="image/png" href="app-icon-og.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -315,10 +316,11 @@
     <!-- AUTH GATE -->
     <div id="authGate" class="auth-gate">
       <img src="app-icon-og.png" alt="YoFly Crew" style="width:64px;height:64px;border-radius:16px;margin-bottom:14px;" />
-      <h2 style="margin:0 0 6px;font-family:'Space Grotesk',sans-serif;">YoFly Crew Admin</h2>
-      <p style="margin:0;color:rgba(255,255,255,0.6);font-size:0.9rem;">Enter your admin key to view 24h / 7d / 30d user growth and Apple (iOS) vs. Android analytics.</p>
-      <input type="password" id="adminKeyInput" placeholder="Admin Key" autocomplete="current-password" />
-      <button id="loginBtn" class="btn-action" style="width:100%;">Open Analytics Dashboard</button>
+      <h2 style="margin:0 0 6px;font-family:'Space Grotesk',sans-serif;">Flight Deck Sign In</h2>
+      <p style="margin:0;color:rgba(255,255,255,0.6);font-size:0.9rem;">Sign in with your authorized YoFly Crew admin account.</p>
+      <input type="email" id="adminEmailInput" placeholder="Admin email (e.g. admin@yoflycrew.com)" autocomplete="username" style="margin-bottom:10px;" />
+      <input type="password" id="adminPasswordInput" placeholder="Password" autocomplete="current-password" style="margin-top:0;" />
+      <button id="loginBtn" class="btn-action" style="width:100%;">Sign In to Flight Deck</button>
       <div id="authError" style="color:#ff5c5c;font-size:0.85rem;margin-top:12px;"></div>
     </div>
 
@@ -339,6 +341,7 @@
           <button class="range-pill" data-range="all">All Time</button>
           <button class="btn-ghost-sm" id="refreshBtn">Refresh</button>
           <button class="btn-ghost-sm" id="csvBtn">Export CSV</button>
+          <button class="btn-ghost-sm" id="logoutBtn">Sign Out</button>
         </div>
       </div>
 
@@ -479,7 +482,7 @@
 
   <script>
     const RANGE_NAMES = { '24h': '24 Hours', '7d': '7 Days', '30d': '30 Days', all: 'All Time' };
-    let adminKey = new URLSearchParams(window.location.search).get('key') || sessionStorage.getItem('yofly_admin_key') || '';
+    let adminToken = sessionStorage.getItem('yofly_admin_jwt') || '';
     let activeRange = '24h';
     let analyticsData = null;
 
@@ -490,10 +493,11 @@
       return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
     };
 
-    async function loadAnalytics(key) {
-      const res = await fetch('/api/analytics', { headers: { 'x-admin-key': key } });
-      if (res.status === 401) {
-        throw new Error('Invalid admin key');
+    async function loadAnalytics(token) {
+      const res = await fetch('/api/analytics', { headers: { Authorization: `Bearer ${token}` } });
+      if (res.status === 401 || res.status === 403) {
+        sessionStorage.removeItem('yofly_admin_jwt');
+        throw new Error('Session expired. Please sign in again.');
       }
       if (!res.ok) {
         throw new Error('Failed to load analytics');
@@ -678,26 +682,66 @@
       }).join('');
     }
 
-    async function unlockAndLoad(key) {
+    async function unlockWithToken(token) {
       document.getElementById('authError').textContent = '';
       try {
-        analyticsData = await loadAnalytics(key);
-        adminKey = key;
-        sessionStorage.setItem('yofly_admin_key', key);
+        analyticsData = await loadAnalytics(token);
+        adminToken = token;
+        sessionStorage.setItem('yofly_admin_jwt', token);
         document.getElementById('authGate').style.display = 'none';
         document.getElementById('dashboard').style.display = 'block';
         renderDashboard();
       } catch (err) {
+        adminToken = '';
+        sessionStorage.removeItem('yofly_admin_jwt');
+        document.getElementById('dashboard').style.display = 'none';
+        document.getElementById('authGate').style.display = 'block';
         document.getElementById('authError').textContent = err.message || 'Unable to authenticate';
       }
     }
 
-    document.getElementById('loginBtn').addEventListener('click', () => {
-      const val = document.getElementById('adminKeyInput').value.trim();
-      if (val) void unlockAndLoad(val);
+    async function signInAdmin() {
+      const email = document.getElementById('adminEmailInput').value.trim();
+      const password = document.getElementById('adminPasswordInput').value;
+      const errEl = document.getElementById('authError');
+      const btn = document.getElementById('loginBtn');
+      errEl.textContent = '';
+      if (!email || !password) {
+        errEl.textContent = 'Enter your admin email and password.';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'Signing in...';
+      try {
+        const res = await fetch('/api/analytics', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'admin_login', email, password }),
+        });
+        const payload = await res.json().catch(() => ({}));
+        if (!res.ok || !payload.access_token) {
+          throw new Error(payload.error || 'Invalid admin credentials.');
+        }
+        document.getElementById('adminPasswordInput').value = '';
+        await unlockWithToken(payload.access_token);
+      } catch (err) {
+        errEl.textContent = err.message || 'Sign-in failed.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Sign In to Flight Deck';
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', () => void signInAdmin());
+    document.getElementById('adminPasswordInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') void signInAdmin();
     });
-    document.getElementById('adminKeyInput').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') document.getElementById('loginBtn').click();
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      adminToken = '';
+      analyticsData = null;
+      sessionStorage.removeItem('yofly_admin_jwt');
+      document.getElementById('dashboard').style.display = 'none';
+      document.getElementById('authGate').style.display = 'block';
     });
     document.querySelectorAll('.range-pill').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -707,7 +751,9 @@
         renderDashboard();
       });
     });
-    document.getElementById('refreshBtn').addEventListener('click', () => void unlockAndLoad(adminKey));
+    document.getElementById('refreshBtn').addEventListener('click', () => {
+      if (adminToken) void unlockWithToken(adminToken);
+    });
     document.getElementById('searchInput').addEventListener('input', renderTable);
     document.getElementById('platformFilter').addEventListener('change', renderTable);
     document.getElementById('roleFilter').addEventListener('change', renderTable);
@@ -724,8 +770,8 @@
       a.click();
     });
 
-    if (adminKey) {
-      void unlockAndLoad(adminKey);
+    if (adminToken) {
+      void unlockWithToken(adminToken);
     }
   </script>
 </body>
